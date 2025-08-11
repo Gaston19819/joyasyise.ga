@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Joyas Yise</title>
+<base href="/joyasyise.ga/">
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-br from-pink-100 via-white to-yellow-100 min-h-screen flex flex-col">
+
+<!-- Header -->
+<header class="bg-pink-600 text-white py-4 shadow-lg">
+  <div class="container mx-auto flex justify-between items-center px-4">
+    <h1 class="text-3xl font-bold">💎 Joyas Yise</h1>
+    <nav class="space-x-4">
+      <a href="https://gaston19819.github.io/joyasyise.ga/" target="_blank" rel="noopener noreferrer" class="hover:underline">Página Web</a>
+      <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="hover:underline">Instagram</a>
+      <a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer" class="hover:underline">Facebook</a>
+    </nav>
+  </div>
+</header>
+
+<!-- Contact Section -->
+<section class="bg-yellow-50 py-6 shadow-inner">
+  <div class="container mx-auto flex flex-col md:flex-row justify-between items-center px-4">
+    <p class="text-lg font-semibold">📞 Contáctanos: 
+      <a href="tel:+595981408739" class="text-pink-700 hover:underline">+595981408739</a>
+    </p>
+    <p class="mt-2 md:mt-0">🌐 Visita: 
+      <a href="https://gaston19819.github.io/joyasyise.ga/" target="_blank" rel="noopener noreferrer" class="text-pink-700 hover:underline">https://gaston19819.github.io/joyasyise.ga/</a>
+    </p>
+  </div>
+</section>
+
+<!-- Main content -->
+<main class="flex-grow container mx-auto px-4 py-8">
+  <h2 class="text-2xl font-bold mb-6 text-center">Catálogo de Joyas</h2>
+  <div id="jewelryGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6"></div>
+  <div class="text-center mt-8">
+    <button id="addJewelBtn" class="bg-pink-600 hover:bg-pink-700 text-white px-6 py-2 rounded-lg shadow">➕ Agregar Joya</button>
+  </div>
+</main>
+
+<!-- Modal para agregar/editar joya -->
+<div id="jewelModal" class="fixed inset-0 bg-black bg-opacity-50 hidden justify-center items-center">
+  <div class="bg-white rounded-lg shadow-lg w-full max-w-md p-6">
+    <h3 id="modalTitle" class="text-xl font-bold mb-4">Agregar Joya</h3>
+    <input type="text" id="jewelName" placeholder="Nombre de la joya" class="border rounded p-2 w-full mb-4" />
+    <input type="text" id="jewelCategory" placeholder="Categoría" class="border rounded p-2 w-full mb-4" />
+    <input type="number" id="jewelPrice" placeholder="Precio" class="border rounded p-2 w-full mb-4" />
+    <input type="text" id="jewelImage" placeholder="URL de la imagen" class="border rounded p-2 w-full mb-4" />
+    <p class="text-gray-600 text-sm mb-2">O selecciona una imagen desde tu dispositivo:</p>
+    <input type="file" id="jewelImageFile" accept="image/*" class="border rounded p-2 w-full mb-4" />
+    <textarea id="jewelDescription" placeholder="Descripción" class="border rounded p-2 w-full mb-4"></textarea>
+    <div class="flex justify-end space-x-2">
+      <button id="cancelBtn" class="px-4 py-2 bg-gray-400 rounded text-white">Cancelar</button>
+      <button id="saveBtn" class="px-4 py-2 bg-pink-600 rounded text-white">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let jewelryData = JSON.parse(localStorage.getItem('jewelryData')) || [];
+  let currentEditingId = null;
+
+  const jewelryGrid = document.getElementById('jewelryGrid');
+  const jewelModal = document.getElementById('jewelModal');
+  const jewelName = document.getElementById('jewelName');
+  const jewelCategory = document.getElementById('jewelCategory');
+  const jewelPrice = document.getElementById('jewelPrice');
+  const jewelImage = document.getElementById('jewelImage');
+  const jewelImageFile = document.getElementById('jewelImageFile');
+  const jewelDescription = document.getElementById('jewelDescription');
+  const modalTitle = document.getElementById('modalTitle');
+
+  function renderJewelryGrid() {
+    jewelryGrid.innerHTML = '';
+    jewelryData.forEach(jewel => {
+      const card = document.createElement('div');
+      card.className = 'bg-white rounded-lg shadow-lg p-4 flex flex-col';
+      card.innerHTML = `
+        <img src="${jewel.image}" alt="${jewel.name}" class="w-full h-48 object-cover mb-4 rounded-lg" />
+        <h4 class="font-bold text-lg">${jewel.name}</h4>
+        <p class="text-sm text-gray-500">${jewel.category}</p>
+        <p class="text-pink-600 font-bold">$${jewel.price}</p>
+        <p class="text-gray-700 mb-4">${jewel.description}</p>
+        <div class="mt-auto flex justify-between">
+          <button onclick="editJewel(${jewel.id})" class="text-blue-500">Editar</button>
+          <button onclick="deleteJewel(${jewel.id})" class="text-red-500">Eliminar</button>
+        </div>
+      `;
+      jewelryGrid.appendChild(card);
+    });
+  }
+
+  function openModal(editing = false, jewel = null) {
+    jewelModal.classList.remove('hidden');
+    if (editing && jewel) {
+      modalTitle.textContent = 'Editar Joya';
+      jewelName.value = jewel.name;
+      jewelCategory.value = jewel.category;
+      jewelPrice.value = jewel.price;
+      jewelImage.value = jewel.image;
+      jewelDescription.value = jewel.description;
+      currentEditingId = jewel.id;
+    } else {
+      modalTitle.textContent = 'Agregar Joya';
+      jewelName.value = '';
+      jewelCategory.value = '';
+      jewelPrice.value = '';
+      jewelImage.value = '';
+      jewelDescription.value = '';
+      jewelImageFile.value = '';
+      currentEditingId = null;
+    }
+  }
+
+  function saveJewel() {
+    let finalImage = jewelImage.value;
+    if (jewelImageFile.files && jewelImageFile.files[0]) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        finalImage = e.target.result;
+        guardar(finalImage);
+      }
+      reader.readAsDataURL(jewelImageFile.files[0]);
+    } else {
+      guardar(finalImage);
+    }
+  }
+
+  function guardar(imagenFinal) {
+    const jewelData = {
+      id: currentEditingId || Date.now(),
+      name: jewelName.value,
+      category: jewelCategory.value,
+      price: jewelPrice.value,
+      image: imagenFinal,
+      description: jewelDescription.value
+    };
+    if (currentEditingId) {
+      jewelryData = jewelryData.map(j => j.id === currentEditingId ? jewelData : j);
+    } else {
+      jewelryData.push(jewelData);
+    }
+    localStorage.setItem('jewelryData', JSON.stringify(jewelryData));
+    jewelModal.classList.add('hidden');
+    renderJewelryGrid();
+  }
+
+  function editJewel(id) {
+    const jewel = jewelryData.find(j => j.id === id);
+    openModal(true, jewel);
+  }
+
+  function deleteJewel(id) {
+    if(confirm("¿Eliminar esta joya?")) {
+      jewelryData = jewelryData.filter(j => j.id !== id);
+      localStorage.setItem('jewelryData', JSON.stringify(jewelryData));
+      renderJewelryGrid();
+    }
+  }
+
+  document.getElementById('addJewelBtn').addEventListener('click', () => openModal());
+  document.getElementById('cancelBtn').addEventListener('click', () => jewelModal.classList.add('hidden'));
+  document.getElementById('saveBtn').addEventListener('click', saveJewel);
+
+  renderJewelryGrid();
+</script>
+
+</body>
+</html>
